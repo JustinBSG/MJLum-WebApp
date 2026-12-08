@@ -1,6 +1,7 @@
 import { ScrollView, View, StyleSheet } from "react-native";
 import { ThemedText } from "./themed-text";
 import { palette } from "./table-ui";
+
 export function DataTable({
   headers,
   rows,
@@ -18,15 +19,12 @@ export function DataTable({
       accessibilityLabel="資料表格"
     >
       <View style={s.table}>
-        <View style={[s.row, s.head]}>
+        <View style={[s.row, s.head, rows.length > 0 && s.rowDivider]}>
           {headers.map((h, i) => (
             <ThemedText
               key={i}
               accessibilityRole="header"
-              style={[
-                s.cell,
-                { width: sizes[i], fontWeight: "700", color: palette.primary },
-              ]}
+              style={[s.cell, s.headCell, { width: sizes[i] }]}
             >
               {h}
             </ThemedText>
@@ -38,7 +36,7 @@ export function DataTable({
               key={r}
               style={[
                 s.row,
-                r % 2 === 1 && { backgroundColor: palette.background },
+                r < rows.length - 1 && s.rowDivider,
               ]}
             >
               {row.map((v, c) => (
@@ -55,27 +53,49 @@ export function DataTable({
             </View>
           ))
         ) : (
-          <ThemedText style={{ padding: 20 }}>未有記錄</ThemedText>
+          <ThemedText themeColor="textSecondary" style={{ padding: 20 }}>
+            未有記錄
+          </ThemedText>
         )}
       </View>
     </ScrollView>
   );
 }
+
 const s = StyleSheet.create({
   table: {
-    borderWidth: 1,
+    borderWidth: StyleSheet.hairlineWidth,
     borderColor: palette.line,
-    borderRadius: 12,
+    borderRadius: 16,
+    borderCurve: "continuous",
+    backgroundColor: palette.surface,
     overflow: "hidden",
   },
-  row: { flexDirection: "row", backgroundColor: palette.surface },
-  head: { backgroundColor: palette.selected },
-  cell: {
-    padding: 12,
-    minHeight: 48,
-    borderRightWidth: 1,
-    borderBottomWidth: 1,
+  row: {
+    flexDirection: "row",
+    backgroundColor: palette.surface,
+  },
+  rowDivider: {
+    borderBottomWidth: StyleSheet.hairlineWidth,
     borderColor: palette.line,
-    fontSize: 15,
+  },
+  head: {
+    backgroundColor: palette.grouped,
+  },
+  cell: {
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    minHeight: 48,
+    fontSize: 16,
+    lineHeight: 22,
+    color: palette.ink,
+  },
+  headCell: {
+    fontSize: 13,
+    lineHeight: 18,
+    fontWeight: "600",
+    color: palette.muted,
+    minHeight: 40,
+    paddingVertical: 10,
   },
 });

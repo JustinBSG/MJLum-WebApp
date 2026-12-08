@@ -1,20 +1,22 @@
-import { currentRoom } from '@/entry/current-room';
-import { withRoom } from '@/entry/room-gate';
+import { currentRoom } from "@/entry/current-room";
+import { withRoom } from "@/entry/room-gate";
 import { router, useFocusEffect, type Href } from "expo-router";
-import { useCallback, useSyncExternalStore, useState } from "react";
+import { useCallback, useState, useSyncExternalStore } from "react";
 import { BrandMark } from "@/components/brand-mark";
-import { ScrollView, StyleSheet, View, Modal } from "react-native";
+import { Modal, ScrollView, StyleSheet, View } from "react-native";
 import {
   CirclePlus,
+  History,
   Settings2,
+  SlidersHorizontal,
   ArrowRight,
   ShieldCheck,
 } from "lucide-react-native";
 
-import { Action, MenuRow, palette } from "@/components/table-ui";
-
+import { GlassBackButton, GlassPillButton } from "@/components/glass-surface";
+import { Action, GroupedCard, MenuRow, palette } from "@/components/table-ui";
 import { ThemedText } from "@/components/themed-text";
-import { ThemedView } from "@/components/themed-view";
+import { useIPadLayout } from "@/hooks/use-ipad-layout";
 
 import { subscribeBinding, bindingRevision } from "@/cloud-binding";
 import { ui } from "@/locale";
@@ -24,11 +26,18 @@ import { useSessionRepository } from "@/session/repository";
 function HomeScreen() {
   const rules = useRuleRepository();
   const sessions = useSessionRepository();
+  const { isWideLandscape } = useIPadLayout();
   const [clearPrompt, setClearPrompt] = useState(false);
   const [ready, setReady] = useState(false);
   const [hasSession, setHasSession] = useState(false);
   const [hasRules, setHasRules] = useState(false);
-  const roomRevision = useSyncExternalStore(subscribeBinding, bindingRevision, bindingRevision);
+  const roomRevision = useSyncExternalStore(
+    subscribeBinding,
+    bindingRevision,
+    bindingRevision,
+  );
+  const room = currentRoom();
+  const isPlayer = room?.role !== "gm";
 
   useFocusEffect(
     useCallback(() => {
@@ -48,71 +57,159 @@ function HomeScreen() {
     }, [rules, sessions, roomRevision]),
   );
 
+  const topChrome = (
+    <View style={styles.topBar}>
+      <GlassBackButton label="牌局室" onPress={() => router.replace("/")} />
+      {room ? (
+        <View style={styles.roomBadge}>
+          <ThemedText type="smallBold" numberOfLines={1} style={styles.roomBadgeText}>
+            {`${room.roomName} · ${room.role === "gm" ? "GM" : "玩家"}`}
+          </ThemedText>
+        </View>
+      ) : null}
+      <GlassPillButton
+        label="牌局室設定"
+        icon={SlidersHorizontal}
+        onPress={() => router.push("/room-settings" as Href)}
+      />
+    </View>
+  );
+
+  const primaryActionCard = (
+    <View style={styles.card}>
+      <View style={styles.brand}>
+        <View
+          style={[
+            styles.cardIconTile,
+            { backgroundColor: hasSession ? palette.switchOn : palette.primary },
+          ]}
+        >
+          <CirclePlus aria-hidden size={20} color="#FFFFFF" />
+        </View>
+        <ThemedText type="subtitle">
+          {hasSession ? "牌局進行中" : "準備開枱"}
+        </ThemedText>
+      </View>
+      <ThemedText themeColor="textSecondary">
+        {hasSession
+          ? "返回牌桌，繼續記錄下一手。"
+          : "先揀玩法，再邀請三位或四位玩家入座。"}
+      </ThemedText>
+      {hasSession ? (
+        <Action
+          label="清除現局並開新局"
+          destructive
+          disabled={isPlayer}
+          onPress={() => setClearPrompt(true)}
+        />
+      ) : null}
+      <Action
+        primary
+        icon={ArrowRight}
+        disabled={!ready}
+        label={!ready ? "讀取牌局中" : hasSession ? "繼續牌局" : "開始牌局"}
+        onPress={() =>
+          router.push(
+            (hasSession
+              ? "/session"
+              : hasRules
+                ? "/session/seat"
+                : "/rules/hong-kong") as Href,
+          )
+        }
+      />
+    </View>
+  );
+
+  const menuGroup = (
+    <GroupedCard>
+      <MenuRow
+        grouped
+        showDivider
+        title="玩法設定"
+        description="番數、派彩方式及彩池"
+        icon={Settings2}
+        iconBg={palette.grayTile}
+        onPress={() => router.push("/rules/hong-kong" as Href)}
+      />
+      <MenuRow
+        grouped
+        showDivider
+        title="牌局紀錄"
+        description="查看儲存在這個牌局室嘅牌局"
+        icon={History}
+        iconBg={palette.indigo}
+        onPress={() => router.push("/history" as Href)}
+      />
+      <MenuRow
+        grouped
+        title="牌局室設定"
+        description="成員權限、房間碼與分享連結"
+        icon={SlidersHorizontal}
+        iconBg={palette.primary}
+        onPress={() => router.push("/room-settings" as Href)}
+      />
+    </GroupedCard>
+  );
+
+  const cloudNote = (
+    <View style={styles.note}>
+      <ShieldCheck aria-hidden size={18} color={palette.muted} />
+      <ThemedText type="small" themeColor="textSecondary">
+        登入之後先可進入牌局室
+      </ThemedText>
+    </View>
+  );
+
   return (
     <View style={styles.safe}>
-      <ScrollView contentContainerStyle={styles.container}>
-        <Action label="返回牌局室" onPress={() => router.replace("/")} />
-        <Action label="牌局室設定" onPress={() => router.push("/room-settings" as Href)} />
-        <View style={styles.brand}>
-          <BrandMark size={44} />
-          <ThemedText style={{ fontWeight: "700", fontSize: 20 }}>
-            {ui.appName}
-          </ThemedText>
-        </View>
-        <View style={styles.hero}>
-          <ThemedText themeColor="textSecondary">香港麻雀・牌桌計分</ThemedText>
-          <ThemedText type="title">好好打牌，{"\n"}記分交畀麻雀諗。</ThemedText>
-          <ThemedText themeColor="textSecondary">
-            開局、記分、找數。每一手都清清楚楚。
-          </ThemedText>
-        </View>
-        <ThemedView style={styles.card}>
-          <View style={styles.brand}>
-            <CirclePlus aria-hidden size={24} color={palette.primary} />
-            <ThemedText type="subtitle">
-              {hasSession ? "牌局進行中" : "準備開枱"}
-            </ThemedText>
+      <ScrollView
+        contentInsetAdjustmentBehavior="automatic"
+        contentContainerStyle={[
+          styles.container,
+          isWideLandscape && styles.containerLandscape,
+        ]}
+      >
+        {topChrome}
+        {isWideLandscape ? (
+          <View style={styles.splitRow}>
+            <View style={styles.leftHeroCol}>
+              <View style={styles.headerLeft}>
+                <BrandMark size={56} />
+                <ThemedText style={styles.nameLarge}>{ui.appName}</ThemedText>
+              </View>
+              <ThemedText style={styles.eyebrow}>香港麻雀・牌桌計分</ThemedText>
+              <ThemedText style={styles.titleLarge}>
+                好好打牌，{"\n"}記分交畀麻雀諗。
+              </ThemedText>
+              <ThemedText themeColor="textSecondary">
+                開局、記分、找數。每一手都清清楚楚。
+              </ThemedText>
+              <View style={styles.footerLeft}>{cloudNote}</View>
+            </View>
+            <View style={styles.rightActionCol}>
+              {primaryActionCard}
+              {menuGroup}
+            </View>
           </View>
-          <ThemedText themeColor="textSecondary">
-            {hasSession
-              ? "返回牌桌，繼續記錄下一手。"
-              : "先揀玩法，再邀請三位或四位玩家入座。"}
-          </ThemedText>
-          {hasSession ? (
-            <Action
-              label="清除現局並開新局"
-              disabled={currentRoom()?.role !== "gm"}
-              onPress={() => setClearPrompt(true)}
-            />
-          ) : null}
-          <Action
-            primary
-            icon={ArrowRight}
-            disabled={!ready}
-            label={!ready ? "讀取牌局中" : hasSession ? "繼續牌局" : "開始牌局"}
-            onPress={() =>
-              router.push(
-                (hasSession
-                  ? "/session"
-                  : hasRules
-                    ? "/session/seat"
-                    : "/rules/hong-kong") as Href,
-              )
-            }
-          />
-        </ThemedView>
-        <MenuRow
-          title="玩法設定"
-          description="番數、派彩方式及彩池"
-          icon={Settings2}
-          onPress={() => router.push("/rules/hong-kong" as Href)}
-        />
-        <View style={styles.footer}>
-          <ShieldCheck aria-hidden size={18} color={palette.muted} />
-          <ThemedText type="small" themeColor="textSecondary">
-            登入之後先可進入牌局室
-          </ThemedText>
-        </View>
+        ) : (
+          <>
+            <View style={styles.header}>
+              <BrandMark size={36} />
+              <ThemedText style={styles.name}>{ui.appName}</ThemedText>
+            </View>
+            <View style={styles.hero}>
+              <ThemedText style={styles.eyebrow}>香港麻雀・牌桌計分</ThemedText>
+              <ThemedText type="title">好好打牌，{"\n"}記分交畀麻雀諗。</ThemedText>
+              <ThemedText themeColor="textSecondary">
+                開局、記分、找數。每一手都清清楚楚。
+              </ThemedText>
+            </View>
+            {primaryActionCard}
+            {menuGroup}
+            <View style={styles.footer}>{cloudNote}</View>
+          </>
+        )}
       </ScrollView>
       <Modal
         visible={clearPrompt}
@@ -120,69 +217,146 @@ function HomeScreen() {
         animationType="fade"
         onRequestClose={() => setClearPrompt(false)}
       >
-        <View
-          style={{
-            flex: 1,
-            backgroundColor: "rgba(15,23,42,0.5)",
-            justifyContent: "center",
-            padding: 24,
-          }}
-        >
-          <View
-            style={{
-              padding: 24,
-              gap: 20,
-              borderRadius: 20,
-              backgroundColor: palette.surface,
-            }}
-          >
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalDialog}>
             <ThemedText type="subtitle">清除現時牌局？</ThemedText>
-            <ThemedText>
+            <ThemedText themeColor="textSecondary">
               目前牌局及彩池將會移除，不能還原。過往紀錄不受影響。
             </ThemedText>
-            <Action label="取消" onPress={() => setClearPrompt(false)} />
-            <Action
-              label="清除並開新局"
-              disabled={currentRoom()?.role !== "gm"}
-              primary
-              onPress={async () => {
-                await sessions.clearOpen();
-                setClearPrompt(false);
-                setHasSession(false);
-                router.push("/rules/hong-kong");
-              }}
-            />
+            <View style={{ flexDirection: "row", alignItems: "stretch", gap: 12 }}>
+              <View style={{ flex: 1 }}>
+                <Action
+                  label="清除並開新局"
+                  primary
+                  destructive
+                  disabled={isPlayer}
+                  onPress={async () => {
+                    await sessions.clearOpen();
+                    setClearPrompt(false);
+                    setHasSession(false);
+                    router.push("/rules/hong-kong");
+                  }}
+                />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Action label="取消" onPress={() => setClearPrompt(false)} />
+              </View>
+            </View>
           </View>
         </View>
       </Modal>
     </View>
   );
 }
+
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: palette.background },
+  topBar: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 10,
+    flexWrap: "wrap",
+  },
+  roomBadge: {
+    backgroundColor: palette.selected,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 999,
+    maxWidth: "45%",
+  },
+  roomBadgeText: {
+    color: palette.primary,
+  },
   container: {
+    flexGrow: 1,
+    justifyContent: "center",
     width: "100%",
     maxWidth: 600,
     alignSelf: "center",
-    padding: 24,
+    paddingHorizontal: 20,
+    paddingTop: 12,
+    paddingBottom: 28,
     gap: 16,
-    paddingBottom: 48,
+  },
+  containerLandscape: {
+    maxWidth: 1020,
+    paddingHorizontal: 32,
+  },
+  splitRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 36,
+    width: "100%",
+  },
+  leftHeroCol: {
+    flex: 5,
+    alignItems: "flex-start",
+    gap: 14,
+  },
+  rightActionCol: {
+    flex: 6,
+    gap: 16,
+  },
+  header: {
+    flexDirection: "row",
+    gap: 10,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingVertical: 4,
+  },
+  headerLeft: {
+    flexDirection: "row",
+    gap: 14,
+    alignItems: "center",
+    marginBottom: 4,
   },
   brand: { flexDirection: "row", gap: 12, alignItems: "center" },
-  hero: { paddingVertical: 32, gap: 16 },
+  cardIconTile: {
+    width: 34,
+    height: 34,
+    borderRadius: 9,
+    borderCurve: "continuous",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  name: { fontWeight: "700", fontSize: 20, letterSpacing: -0.2 },
+  nameLarge: { fontWeight: "700", fontSize: 28, lineHeight: 34, letterSpacing: -0.4 },
+  titleLarge: { fontSize: 38, lineHeight: 46, fontWeight: "700", letterSpacing: -0.6 },
+  eyebrow: {
+    fontSize: 14,
+    lineHeight: 19,
+    fontWeight: "600",
+    color: palette.primary,
+  },
+  hero: { gap: 8, paddingHorizontal: 4 },
   card: {
     backgroundColor: palette.surface,
-    borderWidth: 1,
-    borderColor: palette.line,
-    borderRadius: 20,
-    padding: 24,
-    gap: 20,
+    borderRadius: 26,
+    borderCurve: "continuous",
+    boxShadow: "0 2px 12px rgba(0, 0, 0, 0.04)",
+    padding: 18,
+    gap: 14,
   },
-  footer: {
-    flexDirection: "row",
+  footer: { alignItems: "center", gap: 8, marginTop: 4 },
+  footerLeft: { marginTop: 8 },
+  note: { flexDirection: "row", alignItems: "center", gap: 6 },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(0, 0, 0, 0.4)",
     justifyContent: "center",
-    gap: 8,
-    paddingTop: 16,
+    alignItems: "center",
+    padding: 24,
+  },
+  modalDialog: {
+    width: "100%",
+    maxWidth: 480,
+    padding: 24,
+    gap: 18,
+    borderRadius: 28,
+    borderCurve: "continuous",
+    backgroundColor: palette.surface,
+    boxShadow: "0 20px 50px rgba(0, 0, 0, 0.18)",
   },
 });
 

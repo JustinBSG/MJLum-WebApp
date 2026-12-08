@@ -17,6 +17,7 @@ import {
   formatCountRate,
 } from "@/session/statistics";
 import { formatAmount } from "@/rules/setup";
+import { useIPadLayout } from "@/hooks/use-ipad-layout";
 import { RadarChart } from "./radar-chart";
 import { Action, palette } from "./table-ui";
 import { ThemedText } from "./themed-text";
@@ -30,85 +31,125 @@ export function SettlementSummary({
   onPool: () => void;
   poolLocked?: boolean;
 }) {
+  const { isWideLandscape } = useIPadLayout();
   const rows = settlementRows(session);
+  const netBalancesCard = (
+    <View style={s.card}>
+      {rows.length === 0 ? (
+        <View style={s.empty}>
+          <Wallet color={palette.muted} size={32} aria-hidden />
+          <ThemedText type="subtitle">暫時毋須找數</ThemedText>
+          <ThemedText themeColor="textSecondary">
+            記錄食糊後，這裡會顯示各人淨額。
+          </ThemedText>
+        </View>
+      ) : (
+        rows.map((row, idx) => {
+          const receive =
+            Score.fromString(row.balance).compare(Score.fromString("0")) > 0;
+          const Icon = receive ? ArrowDownLeft : ArrowUpRight;
+          return (
+            <View
+              key={row.playerId}
+              style={[s.netRow, idx < rows.length - 1 && s.netRowDivider]}
+            >
+              <View
+                style={[
+                  s.netIconBadge,
+                  {
+                    backgroundColor: receive
+                      ? palette.positiveTint
+                      : palette.negativeTint,
+                  },
+                ]}
+              >
+                <Icon
+                  color={receive ? palette.positive : palette.negative}
+                  size={20}
+                  aria-hidden
+                />
+              </View>
+              <View style={{ flex: 1, gap: 4 }}>
+                <ThemedText style={{ fontWeight: "700" }}>
+                  {row.name}
+                </ThemedText>
+                <ThemedText type="small" themeColor="textSecondary">
+                  {receive ? "應收" : "應付"}
+                </ThemedText>
+              </View>
+              <View style={{ alignItems: "flex-end", flexShrink: 1 }}>
+                <ThemedText
+                  style={[
+                    s.net,
+                    { color: receive ? palette.positive : palette.negative },
+                  ]}
+                >
+                  {formatBalance(row.balance)}
+                </ThemedText>
+                {formatBalance(row.balance).startsWith("≈") ? (
+                  <ThemedText type="small">{`精確 ${formatAmount(row.balance)}`}</ThemedText>
+                ) : null}
+              </View>
+            </View>
+          );
+        })
+      )}
+    </View>
+  );
+
+  const poolCard = (
+    <View style={s.card}>
+      <View style={s.line}>
+        <ThemedText style={{ fontWeight: "700" }}>彩池餘額</ThemedText>
+        <ThemedText style={s.net}>{formatBalance(session.pool)}</ThemedText>
+      </View>
+      {poolUnallocated(session) ? (
+        <>
+          <ThemedText themeColor="textSecondary">
+            尚未分配，請先處理彩池再完成牌局。
+          </ThemedText>
+          <Action label="分配彩池" onPress={onPool} disabled={poolLocked} />
+        </>
+      ) : (
+        <ThemedText type="small" themeColor="textSecondary">
+          沒有未分配彩池。
+        </ThemedText>
+      )}
+    </View>
+  );
+
+  const footnote = (
+    <ThemedText type="small" themeColor="textSecondary">
+      此頁只列淨額，付款安排由玩家自行決定。
+    </ThemedText>
+  );
+
   return (
     <View style={s.stack}>
       <ThemedText themeColor="textSecondary">
         各人累積淨額。正數收取，負數支付。
       </ThemedText>
-      <View style={s.card}>
-        {rows.length === 0 ? (
-          <View style={s.empty}>
-            <Wallet color={palette.muted} size={32} aria-hidden />
-            <ThemedText type="subtitle">暫時毋須找數</ThemedText>
-            <ThemedText themeColor="textSecondary">
-              記錄食糊後，這裡會顯示各人淨額。
-            </ThemedText>
+      {isWideLandscape ? (
+        <View style={s.settleSplit}>
+          <View style={s.settleLeft}>{netBalancesCard}</View>
+          <View style={s.settleRight}>
+            {poolCard}
+            {footnote}
           </View>
-        ) : (
-          rows.map((row) => {
-            const receive =
-              Score.fromString(row.balance).compare(Score.fromString("0")) > 0;
-            const Icon = receive ? ArrowDownLeft : ArrowUpRight;
-            return (
-              <View key={row.playerId} style={s.netRow}>
-                <Icon
-                  color={receive ? palette.positive : palette.negative}
-                  size={24}
-                  aria-hidden
-                />
-                <View style={{ flex: 1, gap: 4 }}>
-                  <ThemedText style={{ fontWeight: "700" }}>
-                    {row.name}
-                  </ThemedText>
-                  <ThemedText type="small" themeColor="textSecondary">
-                    {receive ? "應收" : "應付"}
-                  </ThemedText>
-                </View>
-                <View style={{ alignItems: "flex-end", flexShrink: 1 }}>
-                  <ThemedText
-                    style={[
-                      s.net,
-                      { color: receive ? palette.positive : palette.negative },
-                    ]}
-                  >
-                    {formatBalance(row.balance)}
-                  </ThemedText>
-                  {formatBalance(row.balance).startsWith("≈") ? (
-                    <ThemedText type="small">{`精確 ${formatAmount(row.balance)}`}</ThemedText>
-                  ) : null}
-                </View>
-              </View>
-            );
-          })
-        )}
-      </View>
-      <View style={s.card}>
-        <View style={s.line}>
-          <ThemedText style={{ fontWeight: "700" }}>彩池餘額</ThemedText>
-          <ThemedText style={s.net}>{formatBalance(session.pool)}</ThemedText>
         </View>
-        {poolUnallocated(session) ? (
-          <>
-            <ThemedText themeColor="textSecondary">
-              尚未分配，請先處理彩池再完成牌局。
-            </ThemedText>
-            <Action label="分配彩池" onPress={onPool} disabled={poolLocked} />
-          </>
-        ) : (
-          <ThemedText type="small" themeColor="textSecondary">
-            沒有未分配彩池。
-          </ThemedText>
-        )}
-      </View>
-      <ThemedText type="small" themeColor="textSecondary">
-        此頁只列淨額，付款安排由玩家自行決定。
-      </ThemedText>
+      ) : (
+        <>
+          {netBalancesCard}
+          {poolCard}
+          {footnote}
+        </>
+      )}
     </View>
   );
 }
 
 export function StatisticsSummary({ session }: { session: Session }) {
+  const { isWideLandscape } = useIPadLayout();
   const [detail, setDetail] = useState<string | null>(null);
   const rows = rosterStatistics(session);
   const hands = Math.max(0, ...rows.map((row) => row.hands));
@@ -128,97 +169,119 @@ export function StatisticsSummary({ session }: { session: Session }) {
           </ThemedText>
         </View>
       ) : null}
-      {rows.map((row) => (
-        <View style={s.card} key={row.playerId}>
-          <View style={s.line}>
-            <ThemedText type="subtitle">{row.name}</ThemedText>
-            <ThemedText
-              themeColor="textSecondary"
-              type="small"
-            >{`參與 ${row.hands} 手`}</ThemedText>
-          </View>
-          <View style={s.counts}>
-            {[
-              { label: "食糊", value: row.wins },
-              { label: "自摸", value: row.selfDraws },
-              { label: "出銃", value: row.discards },
-            ].map((item) => (
-              <View key={item.label} style={s.count}>
-                <ThemedText style={s.countNumber}>{item.value}</ThemedText>
-                <ThemedText type="small" themeColor="textSecondary">
-                  {item.label}
-                </ThemedText>
-              </View>
-            ))}
-          </View>
-          {row.titles.length ? (
-            <View style={s.tags}>
-              {row.titles.map((title) => (
-                <ThemedText key={title} style={s.tag}>
-                  {title}
-                </ThemedText>
-              ))}
+      <View style={isWideLandscape ? s.statsGrid : s.stack}>
+        {rows.map((row) => (
+          <View style={[s.card, isWideLandscape && s.statsGridCard]} key={row.playerId}>
+            <View style={s.line}>
+              <ThemedText type="subtitle">{row.name}</ThemedText>
+              <ThemedText
+                themeColor="textSecondary"
+                type="small"
+              >{`參與 ${row.hands} 手`}</ThemedText>
             </View>
-          ) : null}
-          <Action
-            label={detail === row.playerId ? "收起詳細統計" : "查看詳細統計"}
-            selected={detail === row.playerId}
-            onPress={() =>
-              setDetail(detail === row.playerId ? null : row.playerId)
-            }
-          />
-          {detail === row.playerId ? (
-            <>
+            <View style={s.counts}>
               {[
-                [
-                  "自摸率",
-                  formatCountRate(row.selfDrawRate, row.selfDraws, row.wins),
-                ],
-                ["食糊率", formatCountRate(row.winRate, row.wins, row.hands)],
-                [
-                  "出銃率",
-                  formatCountRate(row.discardRate, row.discards, row.hands),
-                ],
-                ["平均番數", formatAverage(row.averageFan)],
-                ["平均出銃番數", formatAverage(row.averageDiscardFan)],
-              ].map(([label, value]) => (
-                <View key={label} style={s.line}>
-                  <ThemedText themeColor="textSecondary">{label}</ThemedText>
-                  <ThemedText
-                    style={{ fontWeight: "700", fontVariant: ["tabular-nums"] }}
-                  >
-                    {value}
+                { label: "食糊", value: row.wins },
+                { label: "自摸", value: row.selfDraws },
+                { label: "出銃", value: row.discards },
+              ].map((item) => (
+                <View key={item.label} style={s.count}>
+                  <ThemedText style={s.countNumber}>{item.value}</ThemedText>
+                  <ThemedText type="small" themeColor="textSecondary">
+                    {item.label}
                   </ThemedText>
                 </View>
               ))}
-              <ThemedText type="small" themeColor="textSecondary">
-                平均出銃番數按同一手多響番數合計。
-              </ThemedText>
-              <View style={{ alignSelf: "center" }}>
-                <RadarChart
-                  attack={row.attack}
-                  strength={row.strength}
-                  defense={row.defense}
-                  color={palette.primary}
-                  track={palette.line}
-                />
+            </View>
+            {row.titles.length ? (
+              <View style={s.tags}>
+                {row.titles.map((title) => (
+                  <ThemedText key={title} style={s.tag}>
+                    {title}
+                  </ThemedText>
+                ))}
               </View>
-            </>
-          ) : null}
-        </View>
-      ))}
+            ) : null}
+            <Action
+              label={detail === row.playerId ? "收起詳細統計" : "查看詳細統計"}
+              selected={detail === row.playerId}
+              onPress={() =>
+                setDetail(detail === row.playerId ? null : row.playerId)
+              }
+            />
+            {detail === row.playerId ? (
+              <>
+                {[
+                  [
+                    "自摸率",
+                    formatCountRate(row.selfDrawRate, row.selfDraws, row.wins),
+                  ],
+                  ["食糊率", formatCountRate(row.winRate, row.wins, row.hands)],
+                  [
+                    "出銃率",
+                    formatCountRate(row.discardRate, row.discards, row.hands),
+                  ],
+                  ["平均番數", formatAverage(row.averageFan)],
+                  ["平均出銃番數", formatAverage(row.averageDiscardFan)],
+                ].map(([label, value]) => (
+                  <View key={label} style={s.line}>
+                    <ThemedText themeColor="textSecondary">{label}</ThemedText>
+                    <ThemedText
+                      style={{ fontWeight: "700", fontVariant: ["tabular-nums"] }}
+                    >
+                      {value}
+                    </ThemedText>
+                  </View>
+                ))}
+                <ThemedText type="small" themeColor="textSecondary">
+                  平均出銃番數按同一手多響番數合計。
+                </ThemedText>
+                <View style={{ alignSelf: "center" }}>
+                  <RadarChart
+                    attack={row.attack}
+                    strength={row.strength}
+                    defense={row.defense}
+                    color={palette.primary}
+                    track="rgba(0, 122, 255, 0.06)"
+                  />
+                </View>
+              </>
+            ) : null}
+          </View>
+        ))}
+      </View>
     </View>
   );
 }
 
 const s = StyleSheet.create({
   stack: { gap: 16 },
+  settleSplit: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 16,
+  },
+  settleLeft: {
+    flex: 3,
+  },
+  settleRight: {
+    flex: 2,
+    gap: 12,
+  },
+  statsGrid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 16,
+  },
+  statsGridCard: {
+    width: "48.8%",
+  },
   card: {
-    borderWidth: 1,
-    borderColor: palette.line,
-    borderRadius: 20,
+    borderRadius: 24,
+    borderCurve: "continuous",
     padding: 20,
     backgroundColor: palette.surface,
+    boxShadow: "0 2px 12px rgba(0, 0, 0, 0.04)",
     gap: 16,
   },
   line: {
@@ -229,13 +292,22 @@ const s = StyleSheet.create({
     flexWrap: "wrap",
   },
   netRow: {
-    minHeight: 88,
+    minHeight: 76,
     flexDirection: "row",
     alignItems: "center",
-    gap: 12,
-    borderBottomWidth: 1,
+    gap: 14,
+    paddingVertical: 10,
+  },
+  netRowDivider: {
+    borderBottomWidth: StyleSheet.hairlineWidth,
     borderColor: palette.line,
-    paddingVertical: 12,
+  },
+  netIconBadge: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    alignItems: "center",
+    justifyContent: "center",
   },
   net: {
     fontSize: 28,
@@ -246,8 +318,9 @@ const s = StyleSheet.create({
   empty: { alignItems: "center", paddingVertical: 24, gap: 12 },
   counts: {
     flexDirection: "row",
-    backgroundColor: palette.background,
-    borderRadius: 12,
+    backgroundColor: palette.grouped,
+    borderRadius: 16,
+    borderCurve: "continuous",
     paddingVertical: 16,
   },
   count: { flex: 1, alignItems: "center", gap: 4 },
@@ -259,11 +332,13 @@ const s = StyleSheet.create({
   },
   tags: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   tag: {
-    backgroundColor: palette.selected,
-    color: palette.primary,
+    backgroundColor: palette.orangeTint,
+    color: palette.orangeText,
+    fontWeight: "600",
     paddingHorizontal: 12,
     paddingVertical: 4,
-    borderRadius: 8,
-    fontSize: 14,
+    borderRadius: 999,
+    overflow: "hidden",
+    fontSize: 13,
   },
 });

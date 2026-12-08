@@ -6,6 +6,7 @@ import {
   ScrollView,
   StyleSheet,
   TextInput,
+  useWindowDimensions,
   View,
   type TextInputProps,
 } from "react-native";
@@ -23,6 +24,8 @@ export function NumberField(props: TextInputProps) {
   const [stored, setStored] = useState(props.defaultValue ?? "");
   const [draft, setDraft] = useState("");
   const inset = useSafeAreaInsets();
+  const { height: windowHeight } = useWindowDimensions();
+  const compact = windowHeight < 800;
   const trigger = useRef<ComponentRef<typeof View>>(null);
   if (!numeric) return <TextInput {...props} />;
   const value = props.value ?? stored;
@@ -57,7 +60,7 @@ export function NumberField(props: TextInputProps) {
       >
         <ThemedText
           style={{
-            fontSize: 20,
+            fontSize: 16,
             fontVariant: ["tabular-nums"],
             color: value ? palette.ink : palette.muted,
           }}
@@ -83,6 +86,7 @@ export function NumberField(props: TextInputProps) {
               accessibilityViewIsModal
               style={[s.sheet, { paddingBottom: Math.max(24, inset.bottom) }]}
             >
+              <View style={s.grabber} />
               <ThemedText type="subtitle">
                 {props.accessibilityLabel}
               </ThemedText>
@@ -94,7 +98,7 @@ export function NumberField(props: TextInputProps) {
                 autoFocus={Platform.OS === "web"}
                 style={s.display}
               />
-              <View style={s.keys}>
+              <View style={[s.keys, compact && { gap: 6 }]}>
                 {[
                   "1",
                   "2",
@@ -117,7 +121,8 @@ export function NumberField(props: TextInputProps) {
                     onPress={() => key(k === "−" ? "-" : k)}
                     style={({ pressed }) => [
                       s.key,
-                      pressed && { backgroundColor: palette.selected },
+                      compact && { minHeight: 46 },
+                      pressed && { backgroundColor: palette.fillStrong },
                     ]}
                   >
                     {k === "刪除" ? (
@@ -130,17 +135,17 @@ export function NumberField(props: TextInputProps) {
                   </Pressable>
                 ))}
               </View>
-              <View style={{ flexDirection: "row", gap: 12 }}>
+              <View style={{ flexDirection: "row", alignItems: "stretch", gap: 12 }}>
                 <View style={{ flex: 1 }}>
-                  <Action label="取消" onPress={() => setOpen(false)} />
-                </View>
-                <View style={{ flex: 2 }}>
                   <Action
                     label="完成輸入"
                     disabled={!valid}
                     primary
                     onPress={finish}
                   />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Action label="取消" onPress={() => setOpen(false)} />
                 </View>
               </View>
             </View>
@@ -152,28 +157,37 @@ export function NumberField(props: TextInputProps) {
 }
 const s = StyleSheet.create({
   field: {
-    minHeight: 52,
+    minHeight: 48,
     justifyContent: "center",
-    borderWidth: 1,
-    borderColor: palette.line,
     borderRadius: 12,
-    paddingHorizontal: 16,
-    backgroundColor: palette.surface,
+    borderCurve: "continuous",
+    paddingHorizontal: 14,
+    backgroundColor: palette.grouped,
   },
   scrim: {
     flex: 1,
-    backgroundColor: "rgba(15,23,42,0.48)",
+    backgroundColor: "rgba(0, 0, 0, 0.4)",
     justifyContent: "flex-end",
   },
   sheet: {
     width: "100%",
     maxWidth: 600,
     alignSelf: "center",
-    padding: 24,
+    paddingHorizontal: 20,
+    paddingTop: 12,
+    paddingBottom: 24,
     gap: 16,
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    backgroundColor: palette.surface,
+    borderTopLeftRadius: 30,
+    borderTopRightRadius: 30,
+    borderCurve: "continuous",
+    backgroundColor: palette.background,
+  },
+  grabber: {
+    alignSelf: "center",
+    width: 36,
+    height: 5,
+    borderRadius: 999,
+    backgroundColor: "#C7C7CC",
   },
   display: {
     fontSize: 36,
@@ -188,9 +202,11 @@ const s = StyleSheet.create({
   key: {
     width: "31%",
     flexGrow: 1,
-    minHeight: 56,
+    minHeight: 54,
     borderRadius: 12,
-    backgroundColor: palette.background,
+    borderCurve: "continuous",
+    backgroundColor: palette.surface,
+    boxShadow: "0 1px 0 rgba(0, 0, 0, 0.16)",
     alignItems: "center",
     justifyContent: "center",
   },
