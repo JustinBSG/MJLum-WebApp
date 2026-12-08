@@ -6,10 +6,11 @@ This tree is the Version 2 web client and server. Authenticated room screens loa
 
 ## Current release
 
-**Version 2 · Release 1** is planned. It is not accepted yet, so there is no release tag.
+**Version 2 · Release 1** application code is complete on `uat` and local UAT verification has passed. It is ready for hosted staging setup and real-device acceptance testing (`V01`–`V12`). The release is not accepted yet, so there is no release tag.
 
 | Item | Value |
 |---|---|
+| Status | Code complete · Pending hosted setup & UAT acceptance |
 | App version when accepted | `2.0.0` |
 | Release | `1` |
 | Git tag when accepted | `v2.0.0` |
@@ -85,7 +86,7 @@ In-memory repositories are test adapters only. Cloud saves use stable room IDs, 
 | [Web client](frontend/README.md) | Client, checks, and brand-asset generation |
 | [Design system](design-system/mjlum/MASTER.md) | Colors, typography, accessibility, and interaction guidelines |
 
-Version 2 · Release 1 is the web game room in [docs/releases/v2.0.0.md](docs/releases/v2.0.0.md). The client is in [frontend/](frontend/) and the server is in [backend/](backend/). The nine feature branches from 2 December are filled in. The 3 December decisions are on the branches in the release record. `v2/ui` keeps the earlier entry flow. Other regional Mahjong variants stay deferred.
+Version 2 · Release 1 is the web game room in [docs/releases/v2.0.0.md](docs/releases/v2.0.0.md). The client is in [frontend/](frontend/) and the server is in [backend/](backend/). All planned features and local UAT fixes are implemented on `uat`; only cloud provisioning (Supabase, Auth/SMTP, Cloudflare Workers), environment configuration, and hosted acceptance testing remain before cutting `v2.0.0`.
 
 ## UAT remediation
 

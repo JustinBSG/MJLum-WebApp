@@ -1,6 +1,6 @@
 # Implemented interface features
 
-These are the scorekeeper screens in the Version 2 web client. Rooms, login, and who may write are in the [release record](releases/v2.0.0.md). The 3 December entry flow is recorded there. The entry screens on `v2/ui` stay the earlier flow. The 3 December flow is developed on the branches in the release record.
+These are the implemented scorekeeper screens in the Version 2 web client. Rooms, login, and role permissions are in the [release record](releases/v2.0.0.md).
 
 Product behavior follows [guide.md](guide.md); visual design follows [MASTER.md](../design-system/mjlum/MASTER.md).
 
