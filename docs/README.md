@@ -7,6 +7,7 @@ MJLum (麻雀諗) records an in-person Hong Kong Mahjong game. The third charact
 | Document | Purpose |
 |---|---|
 | [releases/v2.0.0.md](releases/v2.0.0.md) | Version 2 · Release 1: rooms, roles, login, what is kept, and where the code lives |
+| [deployment.md](deployment.md) | End-to-end platform setup & deployment tutorial (Supabase, Google OAuth/SMTP, Cron, Cloudflare) |
 | [../frontend/DEPLOY.md](../frontend/DEPLOY.md) | The website on Cloudflare Workers |
 | [../backend/supabase/README.md](../backend/supabase/README.md) | The room row and the Edge Functions |
 | [guide.md](guide.md) | Scoring, session behavior, and product decisions, with reference evidence distinguished from inference |

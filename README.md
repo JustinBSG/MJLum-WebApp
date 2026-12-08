@@ -80,6 +80,7 @@ In-memory repositories are test adapters only. Cloud saves use stable room IDs, 
 |---|---|
 | [Documentation index](docs/README.md) | Product scope and document map |
 | [Release record](docs/releases/v2.0.0.md) | Version 2 · Release 1: rooms, roles, and where the code lives |
+| [Deployment tutorial](docs/deployment.md) | Step-by-step Supabase, Google OAuth/SMTP, Cron, and Cloudflare setup |
 | [Website deploy](frontend/DEPLOY.md) | Cloudflare Workers static export |
 | [Product and scoring guide](docs/guide.md) | Scoring rules, session behavior, and evidence behind decisions |
 | [Feature guide](docs/features.md) | Implemented scorekeeper screens |
